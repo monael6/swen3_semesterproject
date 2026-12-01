@@ -4,6 +4,7 @@ import at.technikum.swen3.paperless.category.Category;
 import at.technikum.swen3.paperless.category.CategoryRepository;
 import at.technikum.swen3.paperless.messaging.OcrJobMessage;
 import at.technikum.swen3.paperless.messaging.OcrJobPublisher;
+import at.technikum.swen3.paperless.search.DocumentSearch;
 import at.technikum.swen3.paperless.shared.InvalidFileException;
 import at.technikum.swen3.paperless.shared.NotFoundException;
 import at.technikum.swen3.paperless.storage.DocumentStorage;
@@ -18,6 +19,10 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import java.util.UUID;
 
 @Service
@@ -31,17 +36,20 @@ public class DocumentServiceImpl implements DocumentService {
     private final DocumentMapper mapper;
     private final OcrJobPublisher ocrJobPublisher;
     private final DocumentStorage documentStorage;
+    private final DocumentSearch documentSearch;
 
     public DocumentServiceImpl(DocumentRepository documentRepository,
                                CategoryRepository categoryRepository,
                                DocumentMapper mapper,
                                OcrJobPublisher ocrJobPublisher,
-                               DocumentStorage documentStorage) {
+                               DocumentStorage documentStorage,
+                               DocumentSearch documentSearch) {
         this.documentRepository = documentRepository;
         this.categoryRepository = categoryRepository;
         this.mapper = mapper;
         this.ocrJobPublisher = ocrJobPublisher;
         this.documentStorage = documentStorage;
+        this.documentSearch = documentSearch;
     }
 
     @Override
@@ -101,6 +109,20 @@ public class DocumentServiceImpl implements DocumentService {
         if (document.getStorageKey() != null) {
             removeFileQuietly(document.getStorageKey());
         }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<DocumentResponse> search(String query) {
+        if (query == null || query.isBlank()) {
+            return List.of();
+        }
+        List<Long> ids = documentSearch.findDocumentIds(query.trim());
+        // Load the documents from the database and keep the order of the search result (best match first).
+        // Ids of documents that were deleted in the meantime are skipped.
+        Map<Long, Document> documents = documentRepository.findAllById(ids).stream()
+                .collect(Collectors.toMap(Document::getId, Function.identity()));
+        return ids.stream().map(documents::get).filter(Objects::nonNull).map(mapper::toResponse).toList();
     }
 
     private void storeFile(String storageKey, MultipartFile file) {

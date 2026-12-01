@@ -1,6 +1,7 @@
 package at.technikum.swen3.paperless.shared;
 
 import at.technikum.swen3.paperless.messaging.QueuePublishException;
+import at.technikum.swen3.paperless.search.SearchException;
 import at.technikum.swen3.paperless.storage.StorageException;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.MethodParameter;
@@ -48,6 +49,11 @@ class GlobalExceptionHandlerTest {
     @Test
     void mapsStorageFailureTo503() {
         assertEquals(503, handler.handleStorageUnavailable(new StorageException("down", null)).status());
+    }
+
+    @Test
+    void mapsSearchFailureTo503() {
+        assertEquals(503, handler.handleSearchUnavailable(new SearchException("down", null)).status());
     }
 
     @SuppressWarnings("unused") private void dummy(String value) {}

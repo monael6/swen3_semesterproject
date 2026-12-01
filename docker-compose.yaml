@@ -41,6 +41,33 @@ services:
     volumes:
       - minio-data:/data
 
+  elasticsearch:
+    image: elasticsearch:8.18.8
+    environment:
+      discovery.type: single-node
+      # Local development only: no login/TLS, so the services can talk to it over plain HTTP
+      xpack.security.enabled: "false"
+      ES_JAVA_OPTS: -Xms512m -Xmx512m
+    ports:
+      - "${ELASTICSEARCH_PORT:-9200}:9200"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:9200/_cluster/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+    volumes:
+      - elasticsearch-data:/usr/share/elasticsearch/data
+
+  kibana:
+    image: kibana:8.18.8
+    environment:
+      ELASTICSEARCH_HOSTS: http://elasticsearch:9200
+    ports:
+      - "${KIBANA_PORT:-5601}:5601"
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+
   api:
     build: ./paperless-rest
     environment:
@@ -53,6 +80,7 @@ services:
       MINIO_ENDPOINT: http://minio:9000
       MINIO_USERNAME: paperless
       MINIO_PASSWORD: paperless
+      ELASTICSEARCH_URL: http://elasticsearch:9200
     ports:
       - "${API_PORT:-8080}:8080"
     depends_on:
@@ -62,6 +90,8 @@ services:
         condition: service_healthy
       minio:
         condition: service_started
+      elasticsearch:
+        condition: service_healthy
 
   ocr-worker:
     build: ./paperless-ocr-worker
@@ -78,6 +108,19 @@ services:
       minio:
         condition: service_started
 
+  indexing-worker:
+    build: ./paperless-indexing-worker
+    environment:
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_USERNAME: paperless
+      RABBITMQ_PASSWORD: paperless
+      ELASTICSEARCH_URL: http://elasticsearch:9200
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      elasticsearch:
+        condition: service_healthy
+
   frontend:
     build: ./paperless-webui
     ports:
@@ -88,3 +131,4 @@ services:
 volumes:
   postgres-data:
   minio-data:
+  elasticsearch-data:

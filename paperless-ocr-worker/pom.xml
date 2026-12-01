@@ -15,7 +15,7 @@
     <artifactId>paperless-ocr-worker</artifactId>
     <version>0.1.0-SNAPSHOT</version>
     <name>paperless-ocr-worker</name>
-    <description>Paperless OCR worker - consumes OCR jobs from RabbitMQ (OCR itself follows in Sprint 4)</description>
+    <description>Paperless OCR worker - loads PDFs from MinIO, runs OCR (Ghostscript + Tesseract) and passes the text on for indexing</description>
 
     <properties>
         <java.version>25</java.version>
