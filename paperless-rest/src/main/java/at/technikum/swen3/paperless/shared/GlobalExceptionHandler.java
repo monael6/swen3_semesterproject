@@ -1,6 +1,7 @@
 package at.technikum.swen3.paperless.shared;
 
 import at.technikum.swen3.paperless.messaging.QueuePublishException;
+import at.technikum.swen3.paperless.storage.StorageException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataAccessException;
@@ -22,6 +23,7 @@ import java.util.stream.Collectors;
  *   <li>Business layer: {@link NotFoundException} 404, {@link InvalidFileException} 400,
  *       {@link ConflictException} 409</li>
  *   <li>Messaging layer: {@link QueuePublishException} 503</li>
+ *   <li>Storage layer: {@link StorageException} 503</li>
  *   <li>Data access layer: constraint violation 409, other {@link DataAccessException} 503</li>
  * </ul>
  * Other errors (broken JSON, an id like "abc", unknown URLs) keep Spring Boot's default responses.
@@ -78,6 +80,13 @@ public class GlobalExceptionHandler {
     ApiError handleQueueUnavailable(QueuePublishException exception) {
         return new ApiError(Instant.now(), 503,
                 "Document could not be queued for processing, please try again later", Map.of());
+    }
+
+    @ExceptionHandler(StorageException.class)
+    @ResponseStatus(HttpStatus.SERVICE_UNAVAILABLE)
+    ApiError handleStorageUnavailable(StorageException exception) {
+        return new ApiError(Instant.now(), 503,
+                "File storage is not available, please try again later", Map.of());
     }
 
     /** e.g. a unique constraint in the database was violated (two requests at the same time). */

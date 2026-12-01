@@ -16,7 +16,7 @@ class RabbitOcrJobPublisherTest {
     private final RabbitTemplate rabbitTemplate = mock(RabbitTemplate.class);
     private final RabbitOcrJobPublisher publisher = new RabbitOcrJobPublisher(rabbitTemplate, "ocr-jobs");
     private final OcrJobMessage message =
-            new OcrJobMessage(1L, "invoice.pdf", "application/pdf", 42L, Instant.now());
+            new OcrJobMessage(1L, "invoice.pdf", "application/pdf", 42L, Instant.now(), "abc.pdf");
 
     @Test
     void sendsMessageToConfiguredQueue() {

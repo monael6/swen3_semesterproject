@@ -7,6 +7,8 @@ import at.technikum.swen3.paperless.messaging.OcrJobPublisher;
 import at.technikum.swen3.paperless.messaging.QueuePublishException;
 import at.technikum.swen3.paperless.shared.InvalidFileException;
 import at.technikum.swen3.paperless.shared.NotFoundException;
+import at.technikum.swen3.paperless.storage.DocumentStorage;
+import at.technikum.swen3.paperless.storage.StorageException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -28,6 +30,7 @@ class DocumentServiceImplTest {
     @Mock DocumentRepository documentRepository;
     @Mock CategoryRepository categoryRepository;
     @Mock OcrJobPublisher ocrJobPublisher;
+    @Mock DocumentStorage documentStorage;
     private DocumentServiceImpl service;
 
     private static MockMultipartFile pdf(String name) {
@@ -37,7 +40,7 @@ class DocumentServiceImplTest {
     @BeforeEach
     void setUp() {
         service = new DocumentServiceImpl(documentRepository, categoryRepository,
-                Mappers.getMapper(DocumentMapper.class), ocrJobPublisher);
+                Mappers.getMapper(DocumentMapper.class), ocrJobPublisher, documentStorage);
     }
 
     @Test
@@ -65,6 +68,40 @@ class DocumentServiceImplTest {
         assertEquals("application/pdf", message.getValue().contentType());
         assertEquals(13L, message.getValue().fileSize());
         assertNotNull(message.getValue().uploadedAt());
+        assertNotNull(message.getValue().storageKey());
+    }
+
+    @Test
+    void uploadStoresFileInStorageUnderSameKeyAsDocument() {
+        when(documentRepository.save(any(Document.class))).thenAnswer(call -> call.getArgument(0));
+        service.upload(new DocumentUploadRequest("Invoice", null), pdf("invoice.pdf"));
+
+        ArgumentCaptor<String> key = ArgumentCaptor.forClass(String.class);
+        verify(documentStorage).store(key.capture(), any(), eq(13L), eq("application/pdf"));
+        ArgumentCaptor<Document> saved = ArgumentCaptor.forClass(Document.class);
+        verify(documentRepository).save(saved.capture());
+        assertEquals(key.getValue(), saved.getValue().getStorageKey());
+        assertTrue(key.getValue().endsWith(".pdf"));
+    }
+
+    @Test
+    void uploadRemovesStoredFileWhenQueueIsUnavailable() {
+        when(documentRepository.save(any(Document.class))).thenAnswer(call -> call.getArgument(0));
+        doThrow(new QueuePublishException("down", null)).when(ocrJobPublisher).publish(any());
+        assertThrows(QueuePublishException.class,
+                () -> service.upload(new DocumentUploadRequest("Invoice", null), pdf("invoice.pdf")));
+
+        ArgumentCaptor<String> key = ArgumentCaptor.forClass(String.class);
+        verify(documentStorage).store(key.capture(), any(), anyLong(), any());
+        verify(documentStorage).delete(key.getValue());
+    }
+
+    @Test
+    void uploadFailsWithoutSavingWhenStorageIsUnavailable() {
+        doThrow(new StorageException("down", null)).when(documentStorage).store(any(), any(), anyLong(), any());
+        assertThrows(StorageException.class,
+                () -> service.upload(new DocumentUploadRequest("Invoice", null), pdf("invoice.pdf")));
+        verifyNoInteractions(documentRepository, ocrJobPublisher);
     }
 
     @Test
@@ -95,7 +132,7 @@ class DocumentServiceImplTest {
         MockMultipartFile empty = new MockMultipartFile("file", "empty.pdf", "application/pdf", new byte[0]);
         assertThrows(InvalidFileException.class,
                 () -> service.upload(new DocumentUploadRequest("Empty", null), empty));
-        verifyNoInteractions(documentRepository, ocrJobPublisher);
+        verifyNoInteractions(documentRepository, ocrJobPublisher, documentStorage);
     }
 
     @Test
@@ -151,6 +188,26 @@ class DocumentServiceImplTest {
         Document document = new Document("Invoice", "invoice.pdf", "application/pdf", null);
         when(documentRepository.findById(1L)).thenReturn(Optional.of(document));
         service.delete(1L);
+        verify(documentRepository).delete(document);
+        verifyNoInteractions(documentStorage);
+    }
+
+    @Test
+    void deleteAlsoRemovesStoredFile() {
+        Document document = new Document("Invoice", "invoice.pdf", "application/pdf", null);
+        document.setStorageKey("abc.pdf");
+        when(documentRepository.findById(1L)).thenReturn(Optional.of(document));
+        service.delete(1L);
+        verify(documentStorage).delete("abc.pdf");
+    }
+
+    @Test
+    void deleteSucceedsEvenIfFileCannotBeRemoved() {
+        Document document = new Document("Invoice", "invoice.pdf", "application/pdf", null);
+        document.setStorageKey("abc.pdf");
+        when(documentRepository.findById(1L)).thenReturn(Optional.of(document));
+        doThrow(new StorageException("down", null)).when(documentStorage).delete("abc.pdf");
+        assertDoesNotThrow(() -> service.delete(1L));
         verify(documentRepository).delete(document);
     }
 
