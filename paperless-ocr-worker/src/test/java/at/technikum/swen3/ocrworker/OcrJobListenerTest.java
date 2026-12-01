@@ -11,23 +11,26 @@ class OcrJobListenerTest {
     private final OcrProcessor processor = mock(OcrProcessor.class);
     private final OcrJobListener listener = new OcrJobListener(processor);
 
+    private static OcrJobMessage job(Long documentId, String storageKey) {
+        return new OcrJobMessage(documentId, "invoice.pdf", "application/pdf", 42L, Instant.now(), storageKey);
+    }
+
     @Test
     void passesValidJobToProcessor() {
-        OcrJobMessage job = new OcrJobMessage(1L, "invoice.pdf", "application/pdf", 42L, Instant.now());
+        OcrJobMessage job = job(1L, "abc.pdf");
         listener.onMessage(job);
         verify(processor).process(job);
     }
 
     @Test
     void rejectsJobWithoutDocumentId() {
-        OcrJobMessage job = new OcrJobMessage(null, "invoice.pdf", "application/pdf", 42L, Instant.now());
-        assertThrows(InvalidOcrJobException.class, () -> listener.onMessage(job));
+        assertThrows(InvalidOcrJobException.class, () -> listener.onMessage(job(null, "abc.pdf")));
         verifyNoInteractions(processor);
     }
 
     @Test
-    void loggingProcessorAcceptsJob() {
-        new LoggingOcrProcessor().process(
-                new OcrJobMessage(1L, "invoice.pdf", "application/pdf", 42L, Instant.now()));
+    void rejectsJobWithoutStorageKey() {
+        assertThrows(InvalidOcrJobException.class, () -> listener.onMessage(job(1L, null)));
+        verifyNoInteractions(processor);
     }
 }

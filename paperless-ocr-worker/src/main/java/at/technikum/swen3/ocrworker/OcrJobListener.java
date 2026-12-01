@@ -15,10 +15,12 @@ public class OcrJobListener {
 
     @RabbitListener(queues = "${paperless.queue.ocr}")
     public void onMessage(OcrJobMessage job) {
-        if (job == null || job.documentId() == null) {
+        if (job == null || job.documentId() == null || job.storageKey() == null) {
             log.warn("Rejected invalid OCR job: {}", job);
-            throw new InvalidOcrJobException("OCR job without document id");
+            throw new InvalidOcrJobException("OCR job without document id or storage key");
         }
+        log.info("OCR job received: documentId={} fileName={} storageKey={}",
+                job.documentId(), job.fileName(), job.storageKey());
         processor.process(job);
     }
 }

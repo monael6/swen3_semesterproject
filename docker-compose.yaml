@@ -69,9 +69,14 @@ services:
       RABBITMQ_HOST: rabbitmq
       RABBITMQ_USERNAME: paperless
       RABBITMQ_PASSWORD: paperless
+      MINIO_ENDPOINT: http://minio:9000
+      MINIO_USERNAME: paperless
+      MINIO_PASSWORD: paperless
     depends_on:
       rabbitmq:
         condition: service_healthy
+      minio:
+        condition: service_started
 
   frontend:
     build: ./paperless-webui
