@@ -26,6 +26,10 @@ public class Document {
     @Column(nullable = false, updatable = false)
     private Instant createdAt;
 
+    /** Name of the original file in the object storage (MinIO). */
+    @Column(length = 100)
+    private String storageKey;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "category_id")
     private Category category;
@@ -52,8 +56,10 @@ public class Document {
     public Long getFileSize() { return fileSize; }
     public Instant getCreatedAt() { return createdAt; }
     public Category getCategory() { return category; }
+    public String getStorageKey() { return storageKey; }
     public void setTitle(String title) { this.title = title; }
     public void setFileName(String fileName) { this.fileName = fileName; }
     public void setContentType(String contentType) { this.contentType = contentType; }
     public void setCategory(Category category) { this.category = category; }
+    public void setStorageKey(String storageKey) { this.storageKey = storageKey; }
 }

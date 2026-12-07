@@ -10,4 +10,5 @@ public interface DocumentService {
     DocumentResponse findById(long id);
     DocumentResponse update(long id, DocumentRequest request);
     void delete(long id);
+    List<DocumentResponse> search(String query);
 }

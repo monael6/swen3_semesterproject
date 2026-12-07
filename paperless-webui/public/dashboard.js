@@ -7,6 +7,9 @@ const categorySelect = document.querySelector("#categoryId");
 const message = document.querySelector("#page-message");
 const documentForm = document.querySelector("#document-form");
 const categoryForm = document.querySelector("#category-form");
+const searchForm = document.querySelector("#search-form");
+const searchReset = document.querySelector("#search-reset");
+const documentListTitle = document.querySelector("#document-list-title");
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // must match spring.servlet.multipart.max-file-size
 
 function showMessage(text, type = "success") {
@@ -27,11 +30,9 @@ function escapeHtml(value) {
         .replaceAll("'", "&#039;");
 }
 
-function renderDocuments(documents) {
-    documentCount.textContent = documents.length;
-
+function renderDocuments(documents, emptyText = "Noch keine Dokumente vorhanden.") {
     if (documents.length === 0) {
-        documentList.innerHTML = '<p class="text-body-secondary p-3 mb-0">Noch keine Dokumente vorhanden.</p>';
+        documentList.innerHTML = `<p class="text-body-secondary p-3 mb-0">${escapeHtml(emptyText)}</p>`;
         return;
     }
 
@@ -65,8 +66,10 @@ async function loadDashboard() {
             api.getDocuments(),
             api.getCategories()
         ]);
+        documentCount.textContent = documents.length;
         renderDocuments(documents);
         renderCategories(categories);
+        showSearchMode(null);
     } catch (error) {
         showMessage(`Daten konnten nicht geladen werden: ${error.message}`, "error");
         documentList.innerHTML = '<p class="text-body-secondary p-3 mb-0">Keine Verbindung zum Server.</p>';
@@ -147,6 +150,38 @@ categoryForm.addEventListener("submit", async (event) => {
     } catch (error) {
         showMessage(`Kategorie konnte nicht gespeichert werden: ${error.message}`, "error");
     }
+});
+
+// Switches the list heading between "all documents" and the results of a search.
+function showSearchMode(query) {
+    documentListTitle.textContent = query ? `Suchergebnisse für „${query}“` : "Dokumente";
+    searchReset.classList.toggle("d-none", !query);
+}
+
+searchForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const query = new FormData(searchForm).get("q").trim();
+    setFieldError("search-query", "");
+
+    if (!query) {
+        setFieldError("search-query", "Bitte einen Suchbegriff eingeben.");
+        return;
+    }
+
+    clearMessage();
+    try {
+        const results = await api.searchDocuments(query);
+        renderDocuments(results, "Keine Dokumente gefunden.");
+        showSearchMode(query);
+    } catch (error) {
+        showMessage(`Suche fehlgeschlagen: ${error.message}`, "error");
+    }
+});
+
+searchReset.addEventListener("click", () => {
+    searchForm.reset();
+    setFieldError("search-query", "");
+    loadDashboard();
 });
 
 document.querySelector("#refresh-button").addEventListener("click", loadDashboard);

@@ -30,6 +30,12 @@ public class DocumentController {
         log.debug("GET /api/documents");
         return service.findAll();
     }
+    /** Full-text search over the OCR text, e.g. GET /api/documents/search?q=Hello */
+    @GetMapping("/search")
+    public List<DocumentResponse> search(@RequestParam("q") String query) {
+        log.info("GET /api/documents/search q={}", query);
+        return service.search(query);
+    }
     @GetMapping("/{id}")
     public DocumentResponse findById(@PathVariable long id) {
         log.debug("GET /api/documents/{}", id);

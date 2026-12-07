@@ -34,6 +34,7 @@ async function request(path, options = {}) {
 export const api = {
     getDocuments: () => request("/documents"),
     getDocument: (id) => request(`/documents/${id}`),
+    searchDocuments: (query) => request(`/documents/search?q=${encodeURIComponent(query)}`),
     uploadDocument: (formData) => request("/documents", {
         method: "POST",
         body: formData

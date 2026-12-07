@@ -24,10 +24,12 @@ class DocumentControllerTest {
         when(service.findAll()).thenReturn(List.of(response));
         when(service.findById(1L)).thenReturn(response);
         when(service.update(1L, request)).thenReturn(response);
+        when(service.search("hello")).thenReturn(List.of(response));
         assertEquals(response, controller.upload(upload, file));
         assertEquals(1, controller.findAll().size());
         assertEquals(response, controller.findById(1L));
         assertEquals(response, controller.update(1L, request));
+        assertEquals(List.of(response), controller.search("hello"));
         controller.delete(1L);
         verify(service).delete(1L);
     }

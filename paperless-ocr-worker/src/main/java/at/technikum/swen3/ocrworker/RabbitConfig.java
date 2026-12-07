@@ -17,6 +17,12 @@ public class RabbitConfig {
         return new Queue(queueName, true);
     }
 
+    /** Queue for the OCR results, read by the indexing worker. */
+    @Bean
+    Queue indexQueue(@Value("${paperless.queue.index}") String queueName) {
+        return new Queue(queueName, true);
+    }
+
     /**
      * Reads the JSON payload into the parameter type of the listener method.
      * The type header from the REST server (its own class name) is ignored,
