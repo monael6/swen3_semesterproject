@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        module: [paperless-rest, paperless-ocr-worker]
+        module: [paperless-rest, paperless-ocr-worker, paperless-indexing-worker]
     defaults:
       run:
         working-directory: ${{ matrix.module }}

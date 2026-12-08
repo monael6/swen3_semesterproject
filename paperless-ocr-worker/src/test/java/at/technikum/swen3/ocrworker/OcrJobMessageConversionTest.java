@@ -22,7 +22,7 @@ class OcrJobMessageConversionTest {
 
         String json = """
                 {"documentId":7,"fileName":"invoice.pdf","contentType":"application/pdf",
-                 "fileSize":42,"uploadedAt":"2026-11-25T15:00:00Z"}""";
+                 "fileSize":42,"uploadedAt":"2026-11-25T15:00:00Z","storageKey":"abc.pdf"}""";
         MessageProperties properties = new MessageProperties();
         properties.setContentType("application/json");
         properties.setHeader("__TypeId__", "at.technikum.swen3.paperless.messaging.OcrJobMessage");
@@ -35,5 +35,6 @@ class OcrJobMessageConversionTest {
         assertEquals(7L, job.documentId());
         assertEquals("invoice.pdf", job.fileName());
         assertEquals(Instant.parse("2026-11-25T15:00:00Z"), job.uploadedAt());
+        assertEquals("abc.pdf", job.storageKey());
     }
 }

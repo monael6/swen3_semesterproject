@@ -49,9 +49,29 @@
 
     <div class="row g-4">
         <div class="col-lg-8">
+            <div class="card shadow-sm mb-4">
+                <div class="card-body">
+                    <h2 class="h5 mb-3">Volltextsuche</h2>
+                    <form id="search-form" class="d-flex gap-2" role="search" novalidate>
+                        <div class="flex-grow-1">
+                            <label for="search-query" class="visually-hidden">Suchbegriff</label>
+                            <input id="search-query" name="q" type="search" class="form-control"
+                                   placeholder="Text im Dokument suchen, z. B. Hello" maxlength="200" required>
+                            <div class="invalid-feedback" id="search-query-error"></div>
+                        </div>
+                        <div>
+                            <button class="btn btn-primary" type="submit">Suchen</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
             <div class="card shadow-sm">
-                <div class="card-header bg-white">
-                    <h2 class="h5 mb-0">Dokumente</h2>
+                <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                    <h2 id="document-list-title" class="h5 mb-0">Dokumente</h2>
+                    <button id="search-reset" class="btn btn-sm btn-outline-secondary d-none" type="button">
+                        Alle Dokumente anzeigen
+                    </button>
                 </div>
                 <div id="document-list" class="list-group list-group-flush">
                     <p class="text-body-secondary p-3 mb-0">Dokumente werden geladen …</p>
